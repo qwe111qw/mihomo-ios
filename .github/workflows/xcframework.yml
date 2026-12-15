@@ -1,0 +1,28 @@
+name: build-xcframework
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Install gomobile
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          go install golang.org/x/mobile/cmd/gobind@latest
+          echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
+      - name: Bind framework
+        run: |
+          go get -tool golang.org/x/mobile/cmd/gobind@latest || true
+          go mod tidy
+          gomobile init
+          gomobile bind -target=ios -o "$GITHUB_WORKSPACE/Libmihomo.xcframework" ./libmihomo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Libmihomo-xcframework
+          path: Libmihomo.xcframework
